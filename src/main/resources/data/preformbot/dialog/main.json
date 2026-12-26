@@ -1,0 +1,184 @@
+{
+ "type": "minecraft:multi_action",
+ "title": {
+  "text": "\u25c6 PREFORM REMOTE \u25c6",
+  "color": "aqua",
+  "bold": true
+ },
+ "body": [
+  {
+   "type": "minecraft:plain_message",
+   "contents": {
+    "text": "Control your PvP bot",
+    "color": "gray",
+    "bold": false
+   }
+  }
+ ],
+ "pause": false,
+ "columns": 2,
+ "actions": [
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "Spawn Bot",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 10"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "Remove Bot",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 11"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "Difficulty",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 2"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "PvP Kits",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 3"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "My Armour",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 4"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "Bot Armour",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 5"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "Heal Me + Bot",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 12"
+   }
+  }
+ ],
+ "exit_action": {
+  "label": {
+   "text": "Close",
+   "color": "dark_aqua",
+   "bold": false
+  },
+  "width": 140
+ }
+}

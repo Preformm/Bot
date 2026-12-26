@@ -1,0 +1,184 @@
+{
+ "type": "minecraft:multi_action",
+ "title": {
+  "text": "\u25c6 PVP KITS \u25c6",
+  "color": "aqua",
+  "bold": true
+ },
+ "body": [
+  {
+   "type": "minecraft:plain_message",
+   "contents": {
+    "text": "You and the bot get matching gear",
+    "color": "gray",
+    "bold": false
+   }
+  }
+ ],
+ "pause": false,
+ "columns": 2,
+ "actions": [
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "Sword PvP",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 31"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "Mace PvP",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 32"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "Crystal PvP",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 33"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "Pot PvP",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 34"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "Sumo PvP",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 35"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "Bow PvP",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 36"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "Back",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 1"
+   }
+  }
+ ],
+ "exit_action": {
+  "label": {
+   "text": "Close",
+   "color": "dark_aqua",
+   "bold": false
+  },
+  "width": 140
+ }
+}

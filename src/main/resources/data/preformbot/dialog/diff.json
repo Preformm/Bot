@@ -1,0 +1,140 @@
+{
+ "type": "minecraft:multi_action",
+ "title": {
+  "text": "\u25c6 DIFFICULTY \u25c6",
+  "color": "aqua",
+  "bold": true
+ },
+ "body": [
+  {
+   "type": "minecraft:plain_message",
+   "contents": {
+    "text": "Pick how dangerous the bot is",
+    "color": "gray",
+    "bold": false
+   }
+  }
+ ],
+ "pause": false,
+ "columns": 2,
+ "actions": [
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "Easy",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 21"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "Mid",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 22"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "Hard",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 23"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "PREFORM",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 24"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "\u25cf ",
+      "color": "aqua",
+      "bold": false
+     },
+     {
+      "text": "Back",
+      "color": "white",
+      "bold": false
+     }
+    ]
+   },
+   "width": 140,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 1"
+   }
+  }
+ ],
+ "exit_action": {
+  "label": {
+   "text": "Close",
+   "color": "dark_aqua",
+   "bold": false
+  },
+  "width": 140
+ }
+}
