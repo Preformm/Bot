@@ -132,7 +132,7 @@ public class PreformBot implements ModInitializer {
                 if (bot.height < 4 && self.getY() >= bot.base.getY() + 1.0
                         && level.getBlockState(bot.base).canBeReplaced()) {
                     level.setBlockAndUpdate(bot.base, Blocks.COBBLESTONE.defaultBlockState());
-                    self.swing(InteractionHand.MAIN_HAND, true);
+                    self.swing(InteractionHand.MAIN_HAND, self.getMainHandItem().getAttackAnimation(), true);
                     bot.placed.add(bot.base);
                     bot.base = bot.base.above();
                     bot.height++;
@@ -143,7 +143,7 @@ public class PreformBot implements ModInitializer {
                 face(self, fx, fz);
                 double back = bot.placed.isEmpty() ? speed * 0.4 : 0;
                 walk(self, -fx * back, -fz * back);
-                if (bot.timer % 4 == 0) self.swing(InteractionHand.MAIN_HAND, true);
+                if (bot.timer % 4 == 0) self.swing(InteractionHand.MAIN_HAND, self.getMainHandItem().getAttackAnimation(), true);
                 if (--bot.timer <= 0) {
                     bot.apples--;
                     self.setHealth(Math.min(self.getMaxHealth(), self.getHealth() + 10));
@@ -194,7 +194,7 @@ public class PreformBot implements ModInitializer {
             float damage = kit == 5 ? 1.0f : new float[] {4f, 5f, 6f, 7f}[d];
             boolean crit = !self.onGround() && self.getDeltaMovement().y < 0;
             if (crit) damage *= 1.5f;
-            self.swing(InteractionHand.MAIN_HAND, true);
+            self.swing(InteractionHand.MAIN_HAND, self.getMainHandItem().getAttackAnimation(), true);
             if (target.hurtServer(level, level.damageSources().mobAttack(self), damage)) {
                 bot.retreat = d >= 2 ? 3 : 0;
             }
