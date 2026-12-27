@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "id": "preformbot",
- "version": "4.0.0",
+ "version": "5.0.0",
  "name": "Preform's PvP Mod Pack",
  "description": "Right-click the Remote.",
  "environment": "*",

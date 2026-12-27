@@ -1,5 +1,7 @@
 package com.preform.bot;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
@@ -10,6 +12,13 @@ import net.minecraft.network.chat.Component;
 public class RemoteScreen extends Screen {
     private static final String[] TITLES = {"REMOTE", "DIFFICULTY", "PVP KITS", "ARMOR", "BOT ARMOR"};
     private final int page;
+    private final List<Entry> entries = new ArrayList<>();
+
+    private static final class Entry {
+        Button button;
+        String label;
+        int x, width, grow;
+    }
 
     public RemoteScreen(int page) {
         super(Component.literal(TITLES[page]));
@@ -18,6 +27,7 @@ public class RemoteScreen extends Screen {
 
     @Override
     protected void init() {
+        entries.clear();
         String[] labels;
         int[] values;
         switch (page) {
@@ -59,6 +69,12 @@ public class RemoteScreen extends Screen {
         button.setX(x);
         button.setY(y);
         addRenderableWidget(button);
+        Entry entry = new Entry();
+        entry.button = button;
+        entry.label = label;
+        entry.x = x;
+        entry.width = width;
+        entries.add(entry);
     }
 
     private void press(int value) {
@@ -77,6 +93,19 @@ public class RemoteScreen extends Screen {
             this.minecraft.player.connection.sendCommand("trigger pbot set " + value);
         }
         onClose();
+    }
+
+    /** Hovered buttons grow smoothly and their text turns cyan. */
+    public void tick() {
+        for (Entry e : entries) {
+            boolean hovered = e.button.isHovered();
+            e.grow = hovered ? Math.min(10, e.grow + 4) : Math.max(0, e.grow - 4);
+            e.button.setWidth(e.width + e.grow);
+            e.button.setX(e.x - e.grow / 2);
+            e.button.setMessage(hovered
+                    ? Component.literal(e.label).withColor(0x33FFFF)
+                    : Component.literal(e.label));
+        }
     }
 
     public boolean isPauseScreen() {
