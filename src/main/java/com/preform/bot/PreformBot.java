@@ -133,7 +133,7 @@ public class PreformBot implements ModInitializer {
             bot.stun = new int[] {10, 7, 2, 12}[d];
             if (combo) {
                 // Combo Mode: every hit launches the bot and it can be hit again at once
-                self.invulnerableTime = 0;
+                try { var f = Entity.class.getDeclaredField("invulnerableTime"); f.setAccessible(true); f.setInt(self, 0); } catch (ReflectiveOperationException ignored) { }
                 self.setDeltaMovement(-fx * 0.3, 0.45, -fz * 0.3);
                 self.resetFallDistance();
                 bot.stun = 16;
