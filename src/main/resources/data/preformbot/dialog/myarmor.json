@@ -1,17 +1,104 @@
 {
  "type": "minecraft:multi_action",
  "title": {
-  "text": "\u25c6 MY ARMOUR \u25c6",
-  "color": "aqua",
-  "bold": true
+  "text": "",
+  "extra": [
+   {
+    "text": "◢◤ ",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "M",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "Y",
+    "color": "#33e0ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": " ",
+    "color": "#66c2ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "A",
+    "color": "#33e0ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "R",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "M",
+    "color": "#33e0ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "O",
+    "color": "#66c2ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "U",
+    "color": "#33e0ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "R",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": " ◥◣",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   }
+  ]
  },
  "body": [
   {
+   "type": "minecraft:item",
+   "item": {
+    "id": "minecraft:carrot_on_a_stick",
+    "components": {
+     "minecraft:item_model": "preformbot:remote"
+    }
+   },
+   "show_decorations": false,
+   "show_tooltip": false
+  },
+  {
    "type": "minecraft:plain_message",
    "contents": {
-    "text": "Replaces the armour you are wearing",
+    "text": "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬",
+    "color": "#00ffff",
+    "bold": false,
+    "italic": false
+   }
+  },
+  {
+   "type": "minecraft:plain_message",
+   "contents": {
+    "text": "Replaces what you are wearing",
     "color": "gray",
-    "bold": false
+    "bold": false,
+    "italic": false
    }
   }
  ],
@@ -23,18 +110,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "◆ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "None",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 40"
@@ -45,18 +134,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "◆ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Leather",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 41"
@@ -67,18 +158,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "◆ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Iron",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 42"
@@ -89,18 +182,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "◆ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Diamond",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 43"
@@ -111,18 +206,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "◆ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Netherite",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 44"
@@ -133,18 +230,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "« ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Back",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 1"
@@ -153,10 +252,11 @@
  ],
  "exit_action": {
   "label": {
-   "text": "Close",
-   "color": "dark_aqua",
-   "bold": false
+   "text": "✖ Close",
+   "color": "gray",
+   "bold": false,
+   "italic": false
   },
-  "width": 140
+  "width": 304
  }
 }

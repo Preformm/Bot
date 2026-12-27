@@ -1,9 +1,9 @@
 {
  "schemaVersion": 1,
  "id": "preformbot",
- "version": "2.0.0",
- "name": "Preform PvP Bot",
- "description": "Right-click the Preform Remote.",
+ "version": "3.0.0",
+ "name": "Preform's PvP Mod Pack",
+ "description": "Right-click the Remote.",
  "environment": "*",
  "depends": {
   "fabricloader": ">=0.19.0",

@@ -3,19 +3,21 @@ package com.preform.bot;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -23,17 +25,22 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.ScoreHolder;
 
-/** The Preform Bot brain: moves a player-shaped mannequin every tick. */
+/** Bot brain. Difficulty index d: 0 Easy, 1 Balanced, 2 Preform. */
 public class PreformBot implements ModInitializer {
     private enum State { FIGHT, FLEE, TOWER, EAT }
 
     private static final class Bot {
         State state = State.FIGHT;
-        int timer, cooldown, strafeTimer, retreat, apples, height;
+        int d = -1, apples, timer, cooldown, stun, strafeTimer, retreat, height;
         int strafe = 1;
         BlockPos base;
-        ItemStack weapon = ItemStack.EMPTY;
-        final List<BlockPos> placed = new ArrayList<>();
+        final List<BlockPos> tower = new ArrayList<>();
+        boolean smashing;
+        int airTicks;
+        double apex;
+        int draw;
+        int crystalStep, crystalTimer, crystalCooldown;
+        BlockPos obsidian;
     }
 
     private final Map<UUID, Bot> bots = new HashMap<>();
@@ -45,22 +52,26 @@ public class PreformBot implements ModInitializer {
     }
 
     private void tick(MinecraftServer server) {
-        int diff = score(server, "#diff", 2);
+        int d = Math.max(0, Math.min(2, score(server, "#diff", 2) - 1));
         int kit = score(server, "#kit", 1);
+        boolean pvp = score(server, "#pvp", 1) == 2;
         for (ServerLevel level : server.getAllLevels()) {
             List<LivingEntity> found = new ArrayList<>();
             for (Entity e : level.getAllEntities()) {
-                if (e instanceof LivingEntity living && e.getCustomName() != null
-                        && e.getCustomName().getString().equals("Preform Bot")) {
+                // the bot's name tag is its heart counter
+                if (e instanceof LivingEntity living && !(e instanceof ServerPlayer)
+                        && e.getCustomName() != null
+                        && e.getCustomName().getString().contains("\u2764")) {
                     found.add(living);
                 }
             }
             for (LivingEntity self : found) {
                 if (self.isAlive()) {
-                    think(level, self, diff, kit);
+                    showHearts(self);
+                    think(level, self, d, kit, pvp);
                 } else {
                     Bot dead = bots.remove(self.getUUID());
-                    if (dead != null) clearTower(level, dead);
+                    if (dead != null) cleanUp(level, dead);
                 }
             }
         }
@@ -74,16 +85,21 @@ public class PreformBot implements ModInitializer {
         return value == 0 ? fallback : value;
     }
 
-    private void think(ServerLevel level, LivingEntity self, int diff, int kit) {
-        int d = Math.max(0, Math.min(3, diff - 1));
-        Bot bot = bots.computeIfAbsent(self.getUUID(), id -> {
-            Bot b = new Bot();
-            b.apples = new int[] {1, 2, 4, 6}[d];
-            return b;
-        });
+    private void showHearts(LivingEntity self) {
+        double hearts = Math.ceil(self.getHealth()) / 2.0;
+        String number = hearts == Math.floor(hearts) ? String.valueOf((int) hearts) : String.valueOf(hearts);
+        self.setCustomName(Component.literal("\u00a7c\u2764 \u00a7f" + number));
+    }
+
+    private void think(ServerLevel level, LivingEntity self, int d, int kit, boolean pvp) {
+        Bot bot = bots.computeIfAbsent(self.getUUID(), id -> new Bot());
+        if (bot.d != d) {
+            bot.d = d;
+            bot.apples = new int[] {1, 2, 6}[d];
+        }
 
         ServerPlayer target = null;
-        double best = 64;
+        double best = 48;
         for (ServerPlayer p : level.players()) {
             if (!p.isAlive() || p.isCreative() || p.isSpectator()) continue;
             double distance = self.distanceTo(p);
@@ -92,48 +108,68 @@ public class PreformBot implements ModInitializer {
                 target = p;
             }
         }
-        if (target == null) return;
 
-        double speed = new double[] {0.17, 0.22, 0.26, 0.29}[d];
-        double dx = target.getX() - self.getX();
-        double dz = target.getZ() - self.getZ();
+        if (bot.cooldown > 0) bot.cooldown--;
+        if (bot.crystalCooldown > 0) bot.crystalCooldown--;
+        // hit stun: lets you chain combos on the bot
+        if (self.hurtTime >= 9) bot.stun = new int[] {10, 7, 2}[d];
+        else if (bot.stun > 0) bot.stun--;
+
+        double dx = target == null ? 0 : target.getX() - self.getX();
+        double dz = target == null ? 1 : target.getZ() - self.getZ();
         double flat = Math.max(0.001, Math.sqrt(dx * dx + dz * dz));
         double fx = dx / flat;
         double fz = dz / flat;
-        if (bot.cooldown > 0) bot.cooldown--;
 
-        // Start healing when low. Sumo has no healing.
-        if (bot.state == State.FIGHT && kit != 5 && self.getHealth() <= 8 && bot.apples > 0) {
-            bot.weapon = self.getItemBySlot(EquipmentSlot.MAINHAND).copy();
-            boolean tower = d >= 1 && self.onGround() && random.nextBoolean();
-            if (tower) {
+        if (!pvp || target == null) {
+            cleanUp(level, bot);
+            self.stopUsingItem();
+            self.setSprinting(false);
+            bot.state = State.FIGHT;
+            bot.smashing = false;
+            bot.draw = 0;
+            bot.apples = new int[] {1, 2, 6}[d];
+            hold(self, weapon(kit));
+            if (target != null) face(self, fx, fz);
+            return;
+        }
+
+        double speed = new double[] {0.14, 0.19, 0.29}[d];
+        int lowHealth = d == 2 ? 10 : 7;
+        if (bot.state == State.FIGHT && !bot.smashing && kit != 5 && bot.apples > 0
+                && self.getHealth() <= lowHealth) {
+            self.stopUsingItem();
+            bot.draw = 0;
+            if (d == 2 && self.onGround() && random.nextBoolean()) {
                 bot.state = State.TOWER;
                 bot.base = self.blockPosition();
                 bot.height = 0;
                 bot.timer = 60;
                 self.teleportTo(bot.base.getX() + 0.5, self.getY(), bot.base.getZ() + 0.5);
-                self.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.COBBLESTONE));
+                hold(self, Items.COBBLESTONE);
             } else {
                 bot.state = State.FLEE;
-                bot.timer = 30;
+                bot.timer = new int[] {20, 25, 35}[d];
             }
         }
 
         switch (bot.state) {
             case FLEE -> {
                 face(self, -fx, -fz);
-                walk(self, -fx * speed * 1.15, -fz * speed * 1.15);
-                if (--bot.timer <= 0 || flat > 9) startEating(self, bot);
+                self.setSprinting(true);
+                walk(self, bot, -fx * speed * 1.15, -fz * speed * 1.15);
+                if (self.onGround() && self.horizontalCollision) jump(self);
+                if (--bot.timer <= 0 || flat > 10) startEating(self, bot);
             }
             case TOWER -> {
                 face(self, fx, fz);
-                walk(self, 0, 0);
+                walk(self, bot, 0, 0);
                 if (self.onGround() && bot.height < 4) jump(self);
                 if (bot.height < 4 && self.getY() >= bot.base.getY() + 1.0
                         && level.getBlockState(bot.base).canBeReplaced()) {
                     level.setBlockAndUpdate(bot.base, Blocks.COBBLESTONE.defaultBlockState());
-                    self.swing(InteractionHand.MAIN_HAND, self.getMainHandItem().getAttackAnimation(), true);
-                    bot.placed.add(bot.base);
+                    swing(self);
+                    bot.tower.add(bot.base);
                     bot.base = bot.base.above();
                     bot.height++;
                 }
@@ -141,81 +177,248 @@ public class PreformBot implements ModInitializer {
             }
             case EAT -> {
                 face(self, fx, fz);
-                double back = bot.placed.isEmpty() ? speed * 0.4 : 0;
-                walk(self, -fx * back, -fz * back);
-                if (bot.timer % 4 == 0) self.swing(InteractionHand.MAIN_HAND, self.getMainHandItem().getAttackAnimation(), true);
+                double back = bot.tower.isEmpty() ? speed * 0.3 : 0;
+                walk(self, bot, -fx * back, -fz * back);
                 if (--bot.timer <= 0) {
+                    self.stopUsingItem();
                     bot.apples--;
-                    self.setHealth(Math.min(self.getMaxHealth(), self.getHealth() + 10));
-                    self.setItemSlot(EquipmentSlot.MAINHAND, bot.weapon);
-                    clearTower(level, bot);
+                    self.setHealth(Math.min(self.getMaxHealth(), self.getHealth() + 8));
+                    hold(self, weapon(kit));
+                    cleanUp(level, bot);
                     bot.state = State.FIGHT;
                 }
             }
-            case FIGHT -> fight(level, self, target, bot, d, kit, speed, flat, fx, fz);
+            case FIGHT -> {
+                face(self, fx, fz);
+                self.setXRot((float) -Math.toDegrees(Math.atan2(target.getEyeY() - self.getEyeY(), flat)));
+                if (kit == 6) {
+                    bow(level, self, target, bot, d, speed, flat, fx, fz);
+                } else if (kit == 2) {
+                    mace(level, self, target, bot, d, speed, flat, fx, fz);
+                } else if (kit == 3 && crystal(level, self, target, bot, d, flat, fx, fz)) {
+                    walk(self, bot, 0, 0);
+                } else {
+                    melee(level, self, target, bot, d, kit, speed, flat, fx, fz);
+                }
+            }
         }
     }
 
-    private void fight(ServerLevel level, LivingEntity self, ServerPlayer target, Bot bot,
+    private void melee(ServerLevel level, LivingEntity self, ServerPlayer target, Bot bot,
                        int d, int kit, double speed, double flat, double fx, double fz) {
-        face(self, fx, fz);
-        double pitch = -Math.toDegrees(Math.atan2(target.getEyeY() - self.getEyeY(), flat));
-        self.setXRot((float) pitch);
-
+        hold(self, weapon(kit));
         if (--bot.strafeTimer <= 0) {
             bot.strafe = random.nextBoolean() ? 1 : -1;
-            bot.strafeTimer = 8 + random.nextInt(16);
+            bot.strafeTimer = 10 + random.nextInt(18);
         }
-
         double forward;
         double side = 0;
         if (bot.retreat > 0) {
-            // W-tap: step back for a moment after a hit, then sprint in again
             bot.retreat--;
             forward = -0.5;
-        } else if (flat > 3.2) {
+        } else if (flat > 3.0) {
             forward = 1.0;
         } else {
-            forward = flat < 2.0 ? -0.4 : 0.35;
-            side = d >= 1 ? 0.7 * bot.strafe : 0;
+            forward = flat < 2.0 ? -0.3 : 0.35;
+            side = new double[] {0, 0.3, 0.8}[d] * bot.strafe;
         }
         self.setSprinting(forward > 0.9);
-        walk(self, (fx * forward - fz * side) * speed, (fz * forward + fx * side) * speed);
-
-        // jump over blocks, and jump for critical hits on Hard and Preform
-        if (self.onGround() && (self.horizontalCollision
-                || (d >= 2 && bot.cooldown == 6 && flat < 3.5))) {
+        walk(self, bot, (fx * forward - fz * side) * speed, (fz * forward + fx * side) * speed);
+        if (self.onGround() && (self.horizontalCollision || (d == 2 && bot.cooldown == 6 && flat < 3.5))) {
             jump(self);
         }
 
-        double reach = new double[] {2.6, 2.9, 3.0, 3.1}[d];
-        boolean inReach = self.distanceTo(target) <= reach && self.hasLineOfSight(target);
-        if (bot.cooldown == 0 && inReach) {
-            float damage = kit == 5 ? 1.0f : new float[] {4f, 5f, 6f, 7f}[d];
-            boolean crit = !self.onGround() && self.getDeltaMovement().y < 0;
-            if (crit) damage *= 1.5f;
-            self.swing(InteractionHand.MAIN_HAND, self.getMainHandItem().getAttackAnimation(), true);
-            if (target.hurtServer(level, level.damageSources().mobAttack(self), damage)) {
-                bot.retreat = d >= 2 ? 3 : 0;
+        double reach = new double[] {2.5, 2.7, 3.0}[d];
+        if (bot.stun == 0 && bot.cooldown == 0 && self.distanceTo(target) <= reach
+                && self.hasLineOfSight(target)) {
+            swing(self);
+            bot.cooldown = new int[] {26, 18, 11}[d];
+            if (random.nextDouble() < new double[] {0.4, 0.25, 0.0}[d]) return; // miss
+            float damage = kit == 5 ? 1.0f : new float[] {3f, 4f, 7f}[d];
+            if (d == 2 && !self.onGround() && self.getDeltaMovement().y < 0) damage *= 1.5f;
+            if (target.hurtServer(level, level.damageSources().mobAttack(self), damage) && d == 2) {
+                target.push(fx * 0.3, 0.02, fz * 0.3); // sprint knockback for combos
+                bot.retreat = 3;                       // w-tap
             }
-            bot.cooldown = new int[] {20, 14, 12, 11}[d];
         }
+    }
+
+    /** Wind charge launch, then a falling mace smash. */
+    private void mace(ServerLevel level, LivingEntity self, ServerPlayer target, Bot bot,
+                      int d, double speed, double flat, double fx, double fz) {
+        if (bot.smashing) {
+            bot.airTicks++;
+            bot.apex = Math.max(bot.apex, self.getY());
+            self.resetFallDistance();
+            double air = Math.min(new double[] {0.2, 0.28, 0.4}[d], flat / 4);
+            walk(self, bot, fx * air, fz * air);
+            boolean falling = self.getDeltaMovement().y < 0;
+            if (falling) hold(self, Items.MACE);
+            if (falling && self.distanceTo(target) <= 3.4) {
+                swing(self);
+                float damage = new float[] {5f, 7f, 11f}[d]
+                        + (float) Math.min(d * 3, Math.max(0, bot.apex - self.getY()));
+                target.hurtServer(level, level.damageSources().mobAttack(self), damage);
+                Vec3 v = self.getDeltaMovement();
+                self.setDeltaMovement(v.x, 0.5, v.z);
+                bot.smashing = false;
+                bot.cooldown = new int[] {60, 45, 22}[d];
+            } else if (bot.airTicks > 5 && self.onGround()) {
+                bot.smashing = false;
+                bot.cooldown = new int[] {50, 35, 15}[d];
+            }
+            return;
+        }
+        if (bot.cooldown == 0 && bot.stun == 0 && self.onGround() && flat < 9) {
+            hold(self, Items.WIND_CHARGE);
+            swing(self);
+            double push = Math.min(0.45, flat / 18);
+            self.setDeltaMovement(fx * push, new double[] {0.85, 1.0, 1.15}[d], fz * push);
+            bot.smashing = true;
+            bot.airTicks = 0;
+            bot.apex = self.getY();
+            return;
+        }
+        hold(self, Items.MACE);
+        double forward = flat > 4 ? 1.0 : 0.0;
+        self.setSprinting(forward > 0.9);
+        walk(self, bot, fx * forward * speed, fz * forward * speed);
+        if (self.onGround() && self.horizontalCollision) jump(self);
+    }
+
+    /** Keep distance, draw the bow, shoot a real arrow. */
+    private void bow(ServerLevel level, LivingEntity self, ServerPlayer target, Bot bot,
+                     int d, double speed, double flat, double fx, double fz) {
+        hold(self, Items.BOW);
+        if (--bot.strafeTimer <= 0) {
+            bot.strafe = random.nextBoolean() ? 1 : -1;
+            bot.strafeTimer = 15 + random.nextInt(20);
+        }
+        double forward = flat > 16 ? 1.0 : flat < 7 ? -0.9 : 0;
+        double side = new double[] {0.1, 0.3, 0.6}[d] * bot.strafe;
+        walk(self, bot, (fx * forward - fz * side) * speed, (fz * forward + fx * side) * speed);
+        if (self.onGround() && self.horizontalCollision) jump(self);
+
+        if (bot.draw == 0) {
+            if (bot.cooldown == 0 && self.hasLineOfSight(target)) {
+                self.startUsingItem(InteractionHand.MAIN_HAND);
+                bot.draw = new int[] {30, 24, 18}[d];
+            }
+            return;
+        }
+        if (--bot.draw > 0) return;
+        self.stopUsingItem();
+        double x = self.getX() + fx * 0.7;
+        double y = self.getEyeY() - 0.1;
+        double z = self.getZ() + fz * 0.7;
+        double v = 2.0;
+        double tx = target.getX() - x;
+        double ty = target.getY() + 1.0 - y;
+        double tz = target.getZ() - z;
+        double distance = Math.max(0.5, Math.sqrt(tx * tx + tz * tz));
+        double ticks = distance / v;
+        double spread = new double[] {0.18, 0.09, 0.02}[d];
+        double mx = tx / distance * v + random.nextGaussian() * spread;
+        double my = ty / ticks + 0.027 * ticks + random.nextGaussian() * spread;
+        double mz = tz / distance * v + random.nextGaussian() * spread;
+        run(level, String.format(Locale.ROOT,
+                "summon minecraft:arrow %.3f %.3f %.3f {Motion:[%.4fd,%.4fd,%.4fd],damage:%.1fd,pickup:0b}",
+                x, y, z, mx, my, mz, new double[] {1.5, 2.0, 3.0}[d]));
+        bot.cooldown = new int[] {30, 18, 5}[d];
+    }
+
+    /** Obsidian, then end crystal, then hit the crystal. Returns false when it cannot. */
+    private boolean crystal(ServerLevel level, LivingEntity self, ServerPlayer target, Bot bot,
+                            int d, double flat, double fx, double fz) {
+        if (bot.crystalStep == 0) {
+            if (bot.crystalCooldown > 0 || bot.stun > 0 || flat > 4.5) return false;
+            BlockPos pos = BlockPos.containing(target.getX() - fx * 1.3, target.getY(), target.getZ() - fz * 1.3);
+            if (pos.equals(target.blockPosition()) || pos.equals(self.blockPosition())
+                    || !level.getBlockState(pos).canBeReplaced()
+                    || !level.getBlockState(pos.above()).canBeReplaced()
+                    || level.getBlockState(pos.below()).canBeReplaced()) {
+                return false;
+            }
+            hold(self, Items.OBSIDIAN);
+            swing(self);
+            level.setBlockAndUpdate(pos, Blocks.OBSIDIAN.defaultBlockState());
+            bot.obsidian = pos;
+            bot.crystalStep = 1;
+            bot.crystalTimer = new int[] {14, 9, 4}[d];
+            return true;
+        }
+        if (--bot.crystalTimer > 0) return true;
+        if (bot.crystalStep == 1) {
+            hold(self, Items.END_CRYSTAL);
+            swing(self);
+            BlockPos p = bot.obsidian;
+            run(level, String.format(Locale.ROOT,
+                    "summon minecraft:end_crystal %.1f %d %.1f {Tags:[\"pbc\"],ShowBottom:0b}",
+                    p.getX() + 0.5, p.getY() + 1, p.getZ() + 0.5));
+            bot.crystalStep = 2;
+            bot.crystalTimer = new int[] {18, 10, 4}[d];
+        } else {
+            swing(self);
+            run(level, "effect give @e[type=minecraft:mannequin,tag=pbbot] minecraft:resistance 1 3 true");
+            run(level, "damage @e[type=minecraft:end_crystal,tag=pbc,limit=1] 1 minecraft:generic");
+            cleanCrystal(level, bot);
+            bot.crystalCooldown = new int[] {90, 55, 20}[d];
+        }
+        return true;
+    }
+
+    private void run(ServerLevel level, String command) {
+        MinecraftServer server = level.getServer();
+        server.getCommands().performPrefixedCommand(
+                server.createCommandSourceStack().withLevel(level).withSuppressedOutput(), command);
+    }
+
+    private Item weapon(int kit) {
+        return switch (kit) {
+            case 2 -> Items.MACE;
+            case 5 -> Items.AIR;
+            case 6 -> Items.BOW;
+            default -> Items.DIAMOND_SWORD;
+        };
+    }
+
+    private void hold(LivingEntity self, Item item) {
+        if (self.getMainHandItem().getItem() != item) {
+            self.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(item));
+        }
+    }
+
+    private void swing(LivingEntity self) {
+        self.swing(InteractionHand.MAIN_HAND, self.getMainHandItem().getAttackAnimation(), true);
     }
 
     private void startEating(LivingEntity self, Bot bot) {
         bot.state = State.EAT;
-        bot.timer = 32;
+        bot.timer = 34;
         self.setSprinting(false);
-        self.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.GOLDEN_APPLE));
+        hold(self, Items.GOLDEN_APPLE);
+        self.startUsingItem(InteractionHand.MAIN_HAND);
     }
 
-    private void clearTower(ServerLevel level, Bot bot) {
-        for (BlockPos pos : bot.placed) {
+    private void cleanCrystal(ServerLevel level, Bot bot) {
+        if (bot.obsidian != null) {
+            run(level, "kill @e[type=minecraft:end_crystal,tag=pbc]");
+            if (level.getBlockState(bot.obsidian).is(Blocks.OBSIDIAN)) {
+                level.setBlockAndUpdate(bot.obsidian, Blocks.AIR.defaultBlockState());
+            }
+            bot.obsidian = null;
+        }
+        bot.crystalStep = 0;
+    }
+
+    private void cleanUp(ServerLevel level, Bot bot) {
+        for (BlockPos pos : bot.tower) {
             if (level.getBlockState(pos).is(Blocks.COBBLESTONE)) {
                 level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
             }
         }
-        bot.placed.clear();
+        bot.tower.clear();
+        cleanCrystal(level, bot);
     }
 
     private void face(LivingEntity self, double x, double z) {
@@ -225,8 +428,8 @@ public class PreformBot implements ModInitializer {
         self.setYBodyRot(yaw);
     }
 
-    private void walk(LivingEntity self, double x, double z) {
-        if (self.hurtTime > 5) return; // let knockback happen
+    private void walk(LivingEntity self, Bot bot, double x, double z) {
+        if (bot.stun > 0) return; // let knockback happen
         Vec3 v = self.getDeltaMovement();
         self.setDeltaMovement(x, v.y, z);
     }

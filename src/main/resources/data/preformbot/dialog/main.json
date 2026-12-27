@@ -1,17 +1,86 @@
 {
  "type": "minecraft:multi_action",
  "title": {
-  "text": "\u25c6 PREFORM REMOTE \u25c6",
-  "color": "aqua",
-  "bold": true
+  "text": "",
+  "extra": [
+   {
+    "text": "◢◤ ",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "R",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "E",
+    "color": "#33e0ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "M",
+    "color": "#66c2ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "O",
+    "color": "#33e0ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "T",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "E",
+    "color": "#33e0ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": " ◥◣",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   }
+  ]
  },
  "body": [
   {
+   "type": "minecraft:item",
+   "item": {
+    "id": "minecraft:carrot_on_a_stick",
+    "components": {
+     "minecraft:item_model": "preformbot:remote"
+    }
+   },
+   "show_decorations": false,
+   "show_tooltip": false
+  },
+  {
    "type": "minecraft:plain_message",
    "contents": {
-    "text": "Control your PvP bot",
+    "text": "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬",
+    "color": "#00ffff",
+    "bold": false,
+    "italic": false
+   }
+  },
+  {
+   "type": "minecraft:plain_message",
+   "contents": {
+    "text": "Select an option",
     "color": "gray",
-    "bold": false
+    "bold": false,
+    "italic": false
    }
   }
  ],
@@ -23,18 +92,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "✦ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Spawn Bot",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 10"
@@ -45,18 +116,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "✖ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Remove Bot",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 11"
@@ -67,18 +140,68 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "⚔ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
+     },
+     {
+      "text": "PvP Start / Stop",
+      "color": "white",
+      "bold": true,
+      "italic": false
+     }
+    ]
+   },
+   "width": 150,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 13"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "⚡ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
+     },
+     {
+      "text": "Combo Mode",
+      "color": "white",
+      "bold": true,
+      "italic": false
+     }
+    ]
+   },
+   "width": 150,
+   "action": {
+    "type": "run_command",
+    "command": "trigger pbot set 14"
+   }
+  },
+  {
+   "label": {
+    "text": "",
+    "extra": [
+     {
+      "text": "★ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Difficulty",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 2"
@@ -89,18 +212,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "▣ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "PvP Kits",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 3"
@@ -111,18 +236,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "◆ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "My Armour",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 4"
@@ -133,18 +260,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "◇ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Bot Armour",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 5"
@@ -155,18 +284,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "❤ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Heal Me + Bot",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 12"
@@ -175,10 +306,11 @@
  ],
  "exit_action": {
   "label": {
-   "text": "Close",
-   "color": "dark_aqua",
-   "bold": false
+   "text": "Preform's PvP Mod Pack",
+   "color": "white",
+   "bold": false,
+   "italic": false
   },
-  "width": 140
+  "width": 304
  }
 }

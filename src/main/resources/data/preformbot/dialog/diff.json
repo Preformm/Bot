@@ -1,17 +1,110 @@
 {
  "type": "minecraft:multi_action",
  "title": {
-  "text": "\u25c6 DIFFICULTY \u25c6",
-  "color": "aqua",
-  "bold": true
+  "text": "",
+  "extra": [
+   {
+    "text": "◢◤ ",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "D",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "I",
+    "color": "#33e0ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "F",
+    "color": "#66c2ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "F",
+    "color": "#33e0ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "I",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "C",
+    "color": "#33e0ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "U",
+    "color": "#66c2ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "L",
+    "color": "#33e0ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "T",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "Y",
+    "color": "#33e0ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": " ◥◣",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   }
+  ]
  },
  "body": [
   {
+   "type": "minecraft:item",
+   "item": {
+    "id": "minecraft:carrot_on_a_stick",
+    "components": {
+     "minecraft:item_model": "preformbot:remote"
+    }
+   },
+   "show_decorations": false,
+   "show_tooltip": false
+  },
+  {
    "type": "minecraft:plain_message",
    "contents": {
-    "text": "Pick how dangerous the bot is",
+    "text": "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬",
+    "color": "#00ffff",
+    "bold": false,
+    "italic": false
+   }
+  },
+  {
+   "type": "minecraft:plain_message",
+   "contents": {
+    "text": "How hard should the bot be?",
     "color": "gray",
-    "bold": false
+    "bold": false,
+    "italic": false
    }
   }
  ],
@@ -23,18 +116,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "● ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Easy",
-      "color": "white",
-      "bold": false
+      "color": "green",
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 21"
@@ -45,18 +140,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "●● ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
-      "text": "Mid",
-      "color": "white",
-      "bold": false
+      "text": "Balanced",
+      "color": "yellow",
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 22"
@@ -67,18 +164,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "●●● ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
-      "text": "Hard",
-      "color": "white",
-      "bold": false
+      "text": "Preform",
+      "color": "red",
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 23"
@@ -89,40 +188,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
-     },
-     {
-      "text": "PREFORM",
-      "color": "white",
-      "bold": false
-     }
-    ]
-   },
-   "width": 140,
-   "action": {
-    "type": "run_command",
-    "command": "trigger pbot set 24"
-   }
-  },
-  {
-   "label": {
-    "text": "",
-    "extra": [
-     {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "« ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Back",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 1"
@@ -131,10 +210,11 @@
  ],
  "exit_action": {
   "label": {
-   "text": "Close",
-   "color": "dark_aqua",
-   "bold": false
+   "text": "✖ Close",
+   "color": "gray",
+   "bold": false,
+   "italic": false
   },
-  "width": 140
+  "width": 304
  }
 }

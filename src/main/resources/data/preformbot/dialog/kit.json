@@ -1,17 +1,98 @@
 {
  "type": "minecraft:multi_action",
  "title": {
-  "text": "\u25c6 PVP KITS \u25c6",
-  "color": "aqua",
-  "bold": true
+  "text": "",
+  "extra": [
+   {
+    "text": "◢◤ ",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "P",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "V",
+    "color": "#33e0ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "P",
+    "color": "#66c2ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": " ",
+    "color": "#33e0ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "K",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "I",
+    "color": "#33e0ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "T",
+    "color": "#66c2ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": "S",
+    "color": "#33e0ff",
+    "bold": true,
+    "italic": false
+   },
+   {
+    "text": " ◥◣",
+    "color": "#00ffff",
+    "bold": true,
+    "italic": false
+   }
+  ]
  },
  "body": [
+  {
+   "type": "minecraft:item",
+   "item": {
+    "id": "minecraft:carrot_on_a_stick",
+    "components": {
+     "minecraft:item_model": "preformbot:remote"
+    }
+   },
+   "show_decorations": false,
+   "show_tooltip": false
+  },
+  {
+   "type": "minecraft:plain_message",
+   "contents": {
+    "text": "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬",
+    "color": "#00ffff",
+    "bold": false,
+    "italic": false
+   }
+  },
   {
    "type": "minecraft:plain_message",
    "contents": {
     "text": "You and the bot get matching gear",
     "color": "gray",
-    "bold": false
+    "bold": false,
+    "italic": false
    }
   }
  ],
@@ -23,18 +104,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "⚔ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Sword PvP",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 31"
@@ -45,18 +128,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "▼ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Mace PvP",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 32"
@@ -67,18 +152,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "✦ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Crystal PvP",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 33"
@@ -89,18 +176,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "● ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Pot PvP",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 34"
@@ -111,18 +200,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "◎ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Sumo PvP",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 35"
@@ -133,18 +224,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "➶ ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Bow PvP",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 36"
@@ -155,18 +248,20 @@
     "text": "",
     "extra": [
      {
-      "text": "\u25cf ",
-      "color": "aqua",
-      "bold": false
+      "text": "« ",
+      "color": "#00ffff",
+      "bold": true,
+      "italic": false
      },
      {
       "text": "Back",
       "color": "white",
-      "bold": false
+      "bold": true,
+      "italic": false
      }
     ]
    },
-   "width": 140,
+   "width": 150,
    "action": {
     "type": "run_command",
     "command": "trigger pbot set 1"
@@ -175,10 +270,11 @@
  ],
  "exit_action": {
   "label": {
-   "text": "Close",
-   "color": "dark_aqua",
-   "bold": false
+   "text": "✖ Close",
+   "color": "gray",
+   "bold": false,
+   "italic": false
   },
-  "width": 140
+  "width": 304
  }
 }

@@ -8,18 +8,6 @@ execute if score #v pb matches 5 run dialog show @s preformbot:botarmor
 execute if score #v pb matches 10 run function preformbot:spawn
 execute if score #v pb matches 11 run function preformbot:remove
 execute if score #v pb matches 12 run function preformbot:heal
-execute if score #v pb matches 21 run scoreboard players set #diff pb 1
-execute if score #v pb matches 21 run execute as @e[type=minecraft:mannequin,tag=pbbot] run function preformbot:stats
-execute if score #v pb matches 21 run tellraw @s {text:"Difficulty: Easy",color:"aqua"}
-execute if score #v pb matches 22 run scoreboard players set #diff pb 2
-execute if score #v pb matches 22 run execute as @e[type=minecraft:mannequin,tag=pbbot] run function preformbot:stats
-execute if score #v pb matches 22 run tellraw @s {text:"Difficulty: Mid",color:"aqua"}
-execute if score #v pb matches 23 run scoreboard players set #diff pb 3
-execute if score #v pb matches 23 run execute as @e[type=minecraft:mannequin,tag=pbbot] run function preformbot:stats
-execute if score #v pb matches 23 run tellraw @s {text:"Difficulty: Hard",color:"aqua"}
-execute if score #v pb matches 24 run scoreboard players set #diff pb 4
-execute if score #v pb matches 24 run execute as @e[type=minecraft:mannequin,tag=pbbot] run function preformbot:stats
-execute if score #v pb matches 24 run tellraw @s {text:"Difficulty: PREFORM",color:"aqua"}
 execute if score #v pb matches 31 run function preformbot:kit/sword
 execute if score #v pb matches 32 run function preformbot:kit/mace
 execute if score #v pb matches 33 run function preformbot:kit/crystal
@@ -41,3 +29,11 @@ execute if score #v pb matches 53 run execute as @e[type=minecraft:mannequin,tag
 execute if score #v pb matches 44 run function preformbot:armor/me4
 execute if score #v pb matches 54 run scoreboard players set #armor pb 4
 execute if score #v pb matches 54 run execute as @e[type=minecraft:mannequin,tag=pbbot] run function preformbot:gear
+execute if score #v pb matches 21 run scoreboard players set #diff pb 1
+execute if score #v pb matches 21 run tellraw @s {text:"Difficulty: Easy",color:"aqua"}
+execute if score #v pb matches 22 run scoreboard players set #diff pb 2
+execute if score #v pb matches 22 run tellraw @s {text:"Difficulty: Balanced",color:"aqua"}
+execute if score #v pb matches 23 run scoreboard players set #diff pb 3
+execute if score #v pb matches 23 run tellraw @s {text:"Difficulty: Preform",color:"aqua"}
+execute if score #v pb matches 13 run function preformbot:pvp
+execute if score #v pb matches 14 run function preformbot:combo
