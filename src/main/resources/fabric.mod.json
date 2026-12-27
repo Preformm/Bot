@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "id": "preformbot",
- "version": "3.0.0",
+ "version": "4.0.0",
  "name": "Preform's PvP Mod Pack",
  "description": "Right-click the Remote.",
  "environment": "*",
@@ -14,6 +14,9 @@
  "entrypoints": {
   "main": [
    "com.preform.bot.PreformBot"
+  ],
+  "client": [
+   "com.preform.bot.RemoteClient"
   ]
  }
 }

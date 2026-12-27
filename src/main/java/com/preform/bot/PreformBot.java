@@ -39,6 +39,10 @@ public class PreformBot implements ModInitializer {
         int airTicks;
         double apex;
         int draw;
+        int lastHurt, stuck, climbHeight;
+        boolean climbing;
+        BlockPos climbBase;
+        final Map<BlockPos, Integer> planks = new HashMap<>();
         int crystalStep, crystalTimer, crystalCooldown;
         BlockPos obsidian;
     }
@@ -52,9 +56,10 @@ public class PreformBot implements ModInitializer {
     }
 
     private void tick(MinecraftServer server) {
-        int d = Math.max(0, Math.min(2, score(server, "#diff", 2) - 1));
+        int d = Math.max(0, Math.min(3, score(server, "#diff", 2) - 1));
         int kit = score(server, "#kit", 1);
         boolean pvp = score(server, "#pvp", 1) == 2;
+        boolean combo = score(server, "#combo", 1) == 2;
         for (ServerLevel level : server.getAllLevels()) {
             List<LivingEntity> found = new ArrayList<>();
             for (Entity e : level.getAllEntities()) {
@@ -67,8 +72,10 @@ public class PreformBot implements ModInitializer {
             }
             for (LivingEntity self : found) {
                 if (self.isAlive()) {
+                    self.setArrowCount(0);
+                    for (ServerPlayer p : level.players()) p.setArrowCount(0);
+                    think(level, self, d, kit, pvp, combo);
                     showHearts(self);
-                    think(level, self, d, kit, pvp);
                 } else {
                     Bot dead = bots.remove(self.getUUID());
                     if (dead != null) cleanUp(level, dead);
@@ -88,14 +95,17 @@ public class PreformBot implements ModInitializer {
     private void showHearts(LivingEntity self) {
         double hearts = Math.ceil(self.getHealth()) / 2.0;
         String number = hearts == Math.floor(hearts) ? String.valueOf((int) hearts) : String.valueOf(hearts);
-        self.setCustomName(Component.literal("\u00a7c\u2764 \u00a7f" + number));
+        self.setCustomName(Component.literal("\u2764 ").withColor(0xFF1111)
+                .append(Component.literal(number).withColor(0xFFFFFF)));
     }
 
-    private void think(ServerLevel level, LivingEntity self, int d, int kit, boolean pvp) {
+    private void think(ServerLevel level, LivingEntity self, int d, int kit, boolean pvp, boolean combo) {
+        if (!bots.containsKey(self.getUUID())) placeOnGround(level, self);
         Bot bot = bots.computeIfAbsent(self.getUUID(), id -> new Bot());
+        agePlanks(level, bot);
         if (bot.d != d) {
             bot.d = d;
-            bot.apples = new int[] {1, 2, 6}[d];
+            bot.apples = new int[] {1, 2, 6, 0}[d];
         }
 
         ServerPlayer target = null;
@@ -111,15 +121,42 @@ public class PreformBot implements ModInitializer {
 
         if (bot.cooldown > 0) bot.cooldown--;
         if (bot.crystalCooldown > 0) bot.crystalCooldown--;
-        // hit stun: lets you chain combos on the bot
-        if (self.hurtTime >= 9) bot.stun = new int[] {10, 7, 2}[d];
-        else if (bot.stun > 0) bot.stun--;
-
         double dx = target == null ? 0 : target.getX() - self.getX();
         double dz = target == null ? 1 : target.getZ() - self.getZ();
         double flat = Math.max(0.001, Math.sqrt(dx * dx + dz * dz));
         double fx = dx / flat;
         double fz = dz / flat;
+
+        boolean newHit = self.hurtTime > bot.lastHurt;
+        bot.lastHurt = self.hurtTime;
+        if (newHit) {
+            bot.stun = new int[] {10, 7, 2, 12}[d];
+            if (combo) {
+                // Combo Mode: every hit launches the bot and it can be hit again at once
+                self.invulnerableTime = 0;
+                self.setDeltaMovement(-fx * 0.3, 0.45, -fz * 0.3);
+                self.resetFallDistance();
+                bot.stun = 16;
+            }
+        } else if (bot.stun > 0) {
+            bot.stun--;
+        }
+
+        if (d == 3) {
+            // Unbeatable: a practice dummy. No attacks, no damage, only knockback.
+            cleanUp(level, bot);
+            self.stopUsingItem();
+            self.setHealth(self.getMaxHealth());
+            bot.state = State.FIGHT;
+            bot.smashing = false;
+            if (target != null) {
+                face(self, fx, fz);
+                double go = flat > 3.5 ? 0.12 : 0;
+                walk(self, bot, fx * go, fz * go);
+                if (self.onGround() && self.horizontalCollision) jump(self);
+            }
+            return;
+        }
 
         if (!pvp || target == null) {
             cleanUp(level, bot);
@@ -128,7 +165,7 @@ public class PreformBot implements ModInitializer {
             bot.state = State.FIGHT;
             bot.smashing = false;
             bot.draw = 0;
-            bot.apples = new int[] {1, 2, 6}[d];
+            bot.apples = new int[] {1, 2, 6, 0}[d];
             hold(self, weapon(kit));
             if (target != null) face(self, fx, fz);
             return;
@@ -146,7 +183,7 @@ public class PreformBot implements ModInitializer {
                 bot.height = 0;
                 bot.timer = 60;
                 self.teleportTo(bot.base.getX() + 0.5, self.getY(), bot.base.getZ() + 0.5);
-                hold(self, Items.COBBLESTONE);
+                hold(self, Items.OAK_PLANKS);
             } else {
                 bot.state = State.FLEE;
                 bot.timer = new int[] {20, 25, 35}[d];
@@ -167,7 +204,7 @@ public class PreformBot implements ModInitializer {
                 if (self.onGround() && bot.height < 4) jump(self);
                 if (bot.height < 4 && self.getY() >= bot.base.getY() + 1.0
                         && level.getBlockState(bot.base).canBeReplaced()) {
-                    level.setBlockAndUpdate(bot.base, Blocks.COBBLESTONE.defaultBlockState());
+                    level.setBlockAndUpdate(bot.base, Blocks.OAK_PLANKS.defaultBlockState());
                     swing(self);
                     bot.tower.add(bot.base);
                     bot.base = bot.base.above();
@@ -191,6 +228,8 @@ public class PreformBot implements ModInitializer {
             case FIGHT -> {
                 face(self, fx, fz);
                 self.setXRot((float) -Math.toDegrees(Math.atan2(target.getEyeY() - self.getEyeY(), flat)));
+                if (!bot.smashing && climb(level, self, target, bot, flat)) return;
+                bridge(level, self, target, bot, fx, fz);
                 if (kit == 6) {
                     bow(level, self, target, bot, d, speed, flat, fx, fz);
                 } else if (kit == 2) {
@@ -413,12 +452,89 @@ public class PreformBot implements ModInitializer {
 
     private void cleanUp(ServerLevel level, Bot bot) {
         for (BlockPos pos : bot.tower) {
-            if (level.getBlockState(pos).is(Blocks.COBBLESTONE)) {
+            if (level.getBlockState(pos).is(Blocks.OAK_PLANKS)) {
                 level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
             }
         }
         bot.tower.clear();
+        for (BlockPos pos : bot.planks.keySet()) removePlank(level, pos);
+        bot.planks.clear();
+        bot.climbing = false;
+        bot.stuck = 0;
         cleanCrystal(level, bot);
+    }
+
+    /** Never start half inside the ground: find a free spot with a floor. */
+    private void placeOnGround(ServerLevel level, LivingEntity self) {
+        BlockPos start = self.blockPosition();
+        for (int i = 0; i <= 24; i++) {
+            int dy = i % 2 == 1 ? (i + 1) / 2 : -i / 2;
+            BlockPos p = start.above(dy);
+            if (level.getBlockState(p).canBeReplaced() && level.getBlockState(p.above()).canBeReplaced()
+                    && !level.getBlockState(p.below()).canBeReplaced()) {
+                self.teleportTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
+                return;
+            }
+        }
+    }
+
+    /** Stuck below the player: pillar up with oak planks. */
+    private boolean climb(ServerLevel level, LivingEntity self, ServerPlayer target, Bot bot, double flat) {
+        if (!bot.climbing) {
+            boolean below = target.getY() - self.getY() > 1.5 && flat < 10 && self.onGround();
+            bot.stuck = below ? bot.stuck + 1 : 0;
+            if (bot.stuck < 25) return false;
+            bot.climbing = true;
+            bot.stuck = 0;
+            bot.climbHeight = 0;
+            bot.climbBase = self.blockPosition();
+            self.teleportTo(bot.climbBase.getX() + 0.5, self.getY(), bot.climbBase.getZ() + 0.5);
+        }
+        hold(self, Items.OAK_PLANKS);
+        walk(self, bot, 0, 0);
+        boolean done = self.getY() >= target.getY() - 0.2 || bot.climbHeight >= 12
+                || !level.getBlockState(bot.climbBase.above(2)).canBeReplaced();
+        if (done) {
+            if (self.onGround()) bot.climbing = false;
+            return bot.climbing;
+        }
+        if (self.onGround()) jump(self);
+        if (self.getY() >= bot.climbBase.getY() + 1.0 && level.getBlockState(bot.climbBase).canBeReplaced()) {
+            placePlank(level, bot, bot.climbBase);
+            swing(self);
+            bot.climbBase = bot.climbBase.above();
+            bot.climbHeight++;
+        }
+        return true;
+    }
+
+    /** Put a plank over a deep gap in front of the bot. */
+    private void bridge(ServerLevel level, LivingEntity self, ServerPlayer target, Bot bot, double fx, double fz) {
+        if (!self.onGround() || bot.smashing || target.getY() < self.getY() - 1) return;
+        BlockPos ahead = BlockPos.containing(self.getX() + fx * 0.8, self.getY() - 0.5, self.getZ() + fz * 0.8);
+        if (level.getBlockState(ahead).canBeReplaced() && level.getBlockState(ahead.below()).canBeReplaced()) {
+            placePlank(level, bot, ahead);
+        }
+    }
+
+    private void placePlank(ServerLevel level, Bot bot, BlockPos pos) {
+        level.setBlockAndUpdate(pos, Blocks.OAK_PLANKS.defaultBlockState());
+        bot.planks.put(pos, 200);
+    }
+
+    private void removePlank(ServerLevel level, BlockPos pos) {
+        if (level.getBlockState(pos).is(Blocks.OAK_PLANKS)) {
+            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        }
+    }
+
+    private void agePlanks(ServerLevel level, Bot bot) {
+        bot.planks.entrySet().removeIf(entry -> {
+            entry.setValue(entry.getValue() - 1);
+            if (entry.getValue() > 0) return false;
+            removePlank(level, entry.getKey());
+            return true;
+        });
     }
 
     private void face(LivingEntity self, double x, double z) {
