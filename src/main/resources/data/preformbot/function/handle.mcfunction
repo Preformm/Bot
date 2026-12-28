@@ -43,3 +43,4 @@ execute if score #v pb matches 44 run scoreboard players set #myarmor pb 4
 execute if score #v pb matches 44 run function preformbot:armor/me4
 execute if score #v pb matches 54 run scoreboard players set #armor pb 4
 execute if score #v pb matches 54 run execute as @e[type=minecraft:mannequin,tag=pbbot] run function preformbot:gear
+execute if score #v pb matches 15 run function preformbot:clear_items

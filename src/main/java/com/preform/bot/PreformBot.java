@@ -8,6 +8,10 @@ import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.commands.Commands;
+import net.minecraft.world.InteractionResult;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -28,7 +32,7 @@ import net.minecraft.world.scores.ScoreHolder;
 
 /** Bot brain. Difficulty index d: 0 Easy, 1 Balanced, 2 Preform. */
 public class PreformBot implements ModInitializer {
-    private enum State { FIGHT, FLEE, TOWER, EAT }
+    private enum State { FIGHT, FLEE, EAT }
 
     private static final class Bot {
         State state = State.FIGHT;
@@ -40,6 +44,8 @@ public class PreformBot implements ModInitializer {
         int airTicks;
         double apex;
         int draw;
+        boolean chasing;
+        int highTicks;
         int lastHurt, stuck, climbHeight, bridgeWait, noMove, hopeless;
         double markX, markZ;
         boolean climbing;
@@ -51,10 +57,33 @@ public class PreformBot implements ModInitializer {
 
     private final Map<UUID, Bot> bots = new HashMap<>();
     private final Random random = new Random();
+    /** Oak planks that will vanish, with the ticks they have left. */
+    private final Map<ServerLevel, Map<BlockPos, Integer>> planks = new HashMap<>();
+    private boolean fighting;
 
     @Override
     public void onInitialize() {
         ServerTickEvents.END_SERVER_TICK.register(this::tick);
+
+        // /remote gives the Remote again
+        CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) ->
+                dispatcher.register(Commands.literal("remote").executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    run(player.level(), "execute as " + player.getScoreboardName()
+                            + " run function preformbot:give");
+                    return 1;
+                })));
+
+        // planks placed by players during a fight also vanish
+        UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            if (fighting && level instanceof ServerLevel server
+                    && player.getItemInHand(hand).getItem() == Items.OAK_PLANKS) {
+                BlockPos pos = hit.getBlockPos();
+                if (!server.getBlockState(pos).canBeReplaced()) pos = pos.relative(hit.getDirection());
+                if (server.getBlockState(pos).canBeReplaced()) remember(server, pos);
+            }
+            return InteractionResult.PASS;
+        });
     }
 
     private void tick(MinecraftServer server) {
@@ -62,7 +91,9 @@ public class PreformBot implements ModInitializer {
         int kit = score(server, "#kit", 1);
         boolean pvp = score(server, "#pvp", 1) == 2;
         boolean combo = score(server, "#combo", 1) == 2;
+        fighting = pvp;
         for (ServerLevel level : server.getAllLevels()) {
+            agePlanks(level);
             if (pvp) {
                 for (ServerPlayer p : level.players()) {
                     if (!p.isAlive()) {
@@ -121,7 +152,6 @@ public class PreformBot implements ModInitializer {
     private void think(ServerLevel level, LivingEntity self, int d, int kit, boolean pvp, boolean combo) {
         if (!bots.containsKey(self.getUUID())) placeOnGround(level, self);
         Bot bot = bots.computeIfAbsent(self.getUUID(), id -> new Bot());
-        agePlanks(level, bot);
         self.setPose(Pose.STANDING);
         if (bot.d != d) {
             bot.d = d;
@@ -171,11 +201,9 @@ public class PreformBot implements ModInitializer {
             bot.smashing = false;
             if (target != null) {
                 face(self, fx, fz);
-                if (!climb(level, self, target, bot, flat, fx, fz)) {
-                    double go = flat > 3.5 ? 0.12 : 0;
-                    walk(self, bot, fx * go, fz * go);
-                    if (self.onGround() && self.horizontalCollision) jump(self);
-                }
+                double go = flat > 3.5 ? 0.12 : 0;
+                walk(self, bot, fx * go, fz * go);
+                if (self.onGround() && self.horizontalCollision) jump(self);
             }
             return;
         }
@@ -187,6 +215,8 @@ public class PreformBot implements ModInitializer {
             bot.state = State.FIGHT;
             bot.smashing = false;
             bot.draw = 0;
+            bot.chasing = false;
+            bot.highTicks = 0;
             bot.apples = new int[] {1, 2, 6, 0}[d];
             hold(self, weapon(kit));
             if (target != null) face(self, fx, fz);
@@ -199,17 +229,9 @@ public class PreformBot implements ModInitializer {
                 && self.getHealth() <= lowHealth) {
             self.stopUsingItem();
             bot.draw = 0;
-            if (d == 2 && self.onGround() && random.nextBoolean()) {
-                bot.state = State.TOWER;
-                bot.base = self.blockPosition();
-                bot.height = 0;
-                bot.timer = 60;
-                self.teleportTo(bot.base.getX() + 0.5, self.getY(), bot.base.getZ() + 0.5);
-                hold(self, Items.OAK_PLANKS);
-            } else {
-                bot.state = State.FLEE;
-                bot.timer = new int[] {20, 25, 35}[d];
-            }
+            bot.chasing = false;
+            bot.state = State.FLEE;
+            bot.timer = new int[] {20, 25, 35}[d];
         }
 
         switch (bot.state) {
@@ -220,25 +242,9 @@ public class PreformBot implements ModInitializer {
                 if (self.onGround() && self.horizontalCollision) jump(self);
                 if (--bot.timer <= 0 || flat > 10) startEating(self, bot);
             }
-            case TOWER -> {
-                face(self, fx, fz);
-                self.setXRot(89);
-                walk(self, bot, 0, 0);
-                if (self.onGround() && bot.height < 4) jump(self);
-                if (bot.height < 4 && self.getY() >= bot.base.getY() + 1.0
-                        && level.getBlockState(bot.base).canBeReplaced()) {
-                    level.setBlockAndUpdate(bot.base, Blocks.OAK_PLANKS.defaultBlockState());
-                    swing(self);
-                    placeSound(level, bot.base);
-                    bot.tower.add(bot.base);
-                    bot.base = bot.base.above();
-                    bot.height++;
-                }
-                if (bot.height >= 4 && self.onGround() || --bot.timer <= 0) startEating(self, bot);
-            }
             case EAT -> {
                 face(self, fx, fz);
-                double back = bot.tower.isEmpty() ? speed * 0.3 : 0;
+                double back = speed * 0.3;
                 walk(self, bot, -fx * back, -fz * back);
                 if (--bot.timer <= 0) {
                     self.stopUsingItem();
@@ -252,8 +258,7 @@ public class PreformBot implements ModInitializer {
             case FIGHT -> {
                 face(self, fx, fz);
                 self.setXRot((float) -Math.toDegrees(Math.atan2(target.getEyeY() - self.getEyeY(), flat)));
-                if (!bot.smashing && climb(level, self, target, bot, flat, fx, fz)) return;
-                if (bridge(level, self, target, bot, speed, fx, fz)) return;
+                if (!bot.smashing && chaseUp(level, self, target, bot, d, speed, flat, fx, fz)) return;
                 if (kit == 6) {
                     bow(level, self, target, bot, d, speed, flat, fx, fz);
                 } else if (kit == 2) {
@@ -313,14 +318,22 @@ public class PreformBot implements ModInitializer {
             bot.airTicks++;
             bot.apex = Math.max(bot.apex, self.getY());
             self.resetFallDistance();
-            double air = Math.min(new double[] {0.2, 0.28, 0.4}[d], flat / 4);
+            double air = Math.min(new double[] {0.28, 0.4, 0.55}[d], flat / 3);
             walk(self, bot, fx * air, fz * air);
             boolean falling = self.getDeltaMovement().y < 0;
             if (falling) hold(self, Items.MACE);
             if (falling && self.distanceTo(target) <= 3.4) {
                 swing(self);
-                float damage = new float[] {5f, 7f, 11f}[d]
-                        + (float) Math.min(d * 3, Math.max(0, bot.apex - self.getY()));
+                double fall = Math.max(0, bot.apex - self.getY());
+                // same curve as the mace: +4 per block for 3, then +2 for 5, then +1
+                double bonus = fall <= 3 ? 4 * fall : fall <= 8 ? 12 + 2 * (fall - 3) : 22 + (fall - 8);
+                float damage = (float) (6 * 1.5 + bonus * new double[] {0.35, 0.6, 1.0}[d]);
+                run(level, String.format(Locale.ROOT, "particle minecraft:crit %.2f %.2f %.2f 0.4 0.6 0.4 0.6 50",
+                        target.getX(), target.getY() + 1, target.getZ()));
+                run(level, String.format(Locale.ROOT, "playsound minecraft:item.mace.smash_ground_heavy player @a %.2f %.2f %.2f",
+                        target.getX(), target.getY(), target.getZ()));
+                run(level, String.format(Locale.ROOT, "playsound minecraft:entity.player.attack.crit player @a %.2f %.2f %.2f",
+                        target.getX(), target.getY(), target.getZ()));
                 target.hurtServer(level, level.damageSources().mobAttack(self), damage);
                 Vec3 v = self.getDeltaMovement();
                 self.setDeltaMovement(v.x, 0.5, v.z);
@@ -476,153 +489,7 @@ public class PreformBot implements ModInitializer {
     }
 
     private void cleanUp(ServerLevel level, Bot bot) {
-        for (BlockPos pos : bot.tower) {
-            if (level.getBlockState(pos).is(Blocks.OAK_PLANKS)) {
-                level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-            }
-        }
-        bot.tower.clear();
-        for (BlockPos pos : bot.planks.keySet()) removePlank(level, pos);
-        bot.planks.clear();
-        bot.climbing = false;
-        bot.stuck = 0;
-        bot.bridgeWait = 0;
-        bot.noMove = 0;
-        bot.hopeless = 0;
         cleanCrystal(level, bot);
-    }
-
-    /** Never start half inside the ground: find a free spot with a floor. */
-    private void placeOnGround(ServerLevel level, LivingEntity self) {
-        BlockPos start = self.blockPosition();
-        for (int i = 0; i <= 24; i++) {
-            int dy = i % 2 == 1 ? (i + 1) / 2 : -i / 2;
-            BlockPos p = start.above(dy);
-            if (level.getBlockState(p).canBeReplaced() && level.getBlockState(p.above()).canBeReplaced()
-                    && !level.getBlockState(p.below()).canBeReplaced()) {
-                self.teleportTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
-                return;
-            }
-        }
-    }
-
-    /** Gets out of holes and pillars up to a player who is higher. */
-    private boolean climb(ServerLevel level, LivingEntity self, ServerPlayer target, Bot bot,
-                          double flat, double fx, double fz) {
-        if (!bot.climbing) {
-            // has the bot moved in the last 30 ticks?
-            if (++bot.noMove >= 30) {
-                double moved = Math.hypot(self.getX() - bot.markX, self.getZ() - bot.markZ);
-                boolean trapped = moved < 1.2 && flat > 3.5;
-                bot.hopeless = trapped ? bot.hopeless + 1 : 0;
-                if (trapped) bot.stuck = 100;
-                bot.noMove = 0;
-                bot.markX = self.getX();
-                bot.markZ = self.getZ();
-            }
-            // still trapped after several tries: jump out next to the player
-            if (bot.hopeless >= 5 && target.onGround()) {
-                self.teleportTo(target.getX() - fx * 2, target.getY(), target.getZ() - fz * 2);
-                placeOnGround(level, self);
-                bot.hopeless = 0;
-                return true;
-            }
-            // count only on the ground, and do not reset while jumping
-            if (self.onGround()) {
-                boolean below = target.getY() - self.getY() > 1.4 && flat < 14;
-                if (below) bot.stuck++;
-                else if (bot.stuck < 100) bot.stuck = 0;
-            }
-            if (bot.stuck < 12 || !self.onGround()) return false;
-            bot.climbing = true;
-            bot.stuck = 0;
-            bot.climbHeight = 0;
-            bot.climbBase = self.blockPosition();
-            self.teleportTo(bot.climbBase.getX() + 0.5, self.getY(), bot.climbBase.getZ() + 0.5);
-        }
-        hold(self, Items.OAK_PLANKS);
-        walk(self, bot, 0, 0);
-        face(self, fx, fz);
-        self.setXRot(89); // look at the block under the feet
-        BlockPos ahead = BlockPos.containing(self.getX() + fx, self.getY() + 0.1, self.getZ() + fz);
-        boolean wayOut = level.getBlockState(ahead).canBeReplaced()
-                && level.getBlockState(ahead.above()).canBeReplaced();
-        boolean done = (bot.climbHeight >= 1 && wayOut && self.getY() >= target.getY() - 0.3)
-                || bot.climbHeight >= 30
-                || !level.getBlockState(bot.climbBase.above(2)).canBeReplaced();
-        if (done) {
-            if (self.onGround()) bot.climbing = false;
-            return bot.climbing;
-        }
-        if (self.onGround()) jump(self);
-        if (self.getY() >= bot.climbBase.getY() + 1.0 && level.getBlockState(bot.climbBase).canBeReplaced()) {
-            placePlank(level, bot, bot.climbBase);
-            swing(self);
-            bot.climbBase = bot.climbBase.above();
-            bot.climbHeight++;
-        }
-        return true;
-    }
-
-    /** Bridges like a player: turns around, crouches, looks down, places, steps back. */
-    private boolean bridge(ServerLevel level, LivingEntity self, ServerPlayer target, Bot bot,
-                           double speed, double fx, double fz) {
-        if (!self.onGround() || bot.smashing || target.getY() < self.getY() - 1) return false;
-        BlockPos ahead = BlockPos.containing(self.getX() + fx * 0.7, self.getY() - 0.5, self.getZ() + fz * 0.7);
-        boolean gap = level.getBlockState(ahead).canBeReplaced()
-                && level.getBlockState(ahead.below()).canBeReplaced();
-        if (!gap && bot.bridgeWait == 0) return false;
-        hold(self, Items.OAK_PLANKS);
-        self.setSprinting(false);
-        self.setPose(Pose.CROUCHING);
-        face(self, -fx, -fz); // back to the player
-        self.setXRot(78);
-        if (gap) {
-            walk(self, bot, 0, 0); // wait and aim before placing
-            if (++bot.bridgeWait >= 5) {
-                placePlank(level, bot, ahead);
-                swing(self);
-                bot.bridgeWait = 1;
-            }
-        } else {
-            walk(self, bot, fx * speed * 0.35, fz * speed * 0.35);
-            if (++bot.bridgeWait > 8) bot.bridgeWait = 0;
-        }
-        return true;
-    }
-
-    private void aim(LivingEntity self, BlockPos pos) {
-        double x = pos.getX() + 0.5 - self.getX();
-        double y = pos.getY() + 0.5 - self.getEyeY();
-        double z = pos.getZ() + 0.5 - self.getZ();
-        face(self, x, z);
-        self.setXRot((float) -Math.toDegrees(Math.atan2(y, Math.sqrt(x * x + z * z))));
-    }
-
-    private void placeSound(ServerLevel level, BlockPos pos) {
-        run(level, String.format(Locale.ROOT, "playsound minecraft:block.wood.place block @a %d %d %d",
-                pos.getX(), pos.getY(), pos.getZ()));
-    }
-
-    private void placePlank(ServerLevel level, Bot bot, BlockPos pos) {
-        level.setBlockAndUpdate(pos, Blocks.OAK_PLANKS.defaultBlockState());
-        placeSound(level, pos);
-        bot.planks.put(pos, 400);
-    }
-
-    private void removePlank(ServerLevel level, BlockPos pos) {
-        if (level.getBlockState(pos).is(Blocks.OAK_PLANKS)) {
-            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-        }
-    }
-
-    private void agePlanks(ServerLevel level, Bot bot) {
-        bot.planks.entrySet().removeIf(entry -> {
-            entry.setValue(entry.getValue() - 1);
-            if (entry.getValue() > 0) return false;
-            removePlank(level, entry.getKey());
-            return true;
-        });
     }
 
     private void face(LivingEntity self, double x, double z) {

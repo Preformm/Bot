@@ -37,8 +37,8 @@ public class RemoteScreen extends Screen {
             case 4 -> { labels = new String[] {"None", "Leather", "Iron", "Diamond", "Netherite"}; values = new int[] {50, 51, 52, 53, 54}; }
             default -> {
                 labels = new String[] {"Spawn Bot", "Remove Bot", "PvP Start / Stop", "Combo Mode On / Off",
-                        "Difficulty", "PvP Kits", "Armor", "Bot Armor", "Heal Me + Bot"};
-                values = new int[] {10, 11, 13, 14, -1, -2, -3, -4, 12};
+                        "Difficulty", "PvP Kits", "Armor", "Bot Armor", "Heal Me + Bot", "Clear Items"};
+                values = new int[] {10, 11, 13, 14, -1, -2, -3, -4, 12, 15};
             }
         }
         int top = Math.max(30, this.height / 2 - 80);
